@@ -25,8 +25,18 @@ DOCKER_NAME="docker_kdw"
 #CUDA_VER=11.8.0
 #CUDA_VER=12.1.1
 #CUDA_VER=12.2
-#BASE_IMAGE="ubuntu:22.04"
-BASE_IMAGE="nvidia/cuda:12.8.0-devel-ubuntu22.04"
+
+# Use the CUDA base image and --gpus only when the host has the NVIDIA
+# container runtime hook, which Docker needs to pass GPUs to a container.
+if command -v nvidia-container-runtime-hook >/dev/null 2>&1; then
+    USE_GPU=1
+    BASE_IMAGE="nvidia/cuda:12.8.0-devel-ubuntu22.04"
+else
+    USE_GPU=0
+    BASE_IMAGE="ubuntu:22.04"
+fi
+echo "USE_GPU=${USE_GPU}"
+echo "BASE_IMAGE=${BASE_IMAGE}"
 
 PORT=4537
 SSD_VOLUME="/raid"

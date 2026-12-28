@@ -139,6 +139,32 @@ EOF
 
 RUN mkdir -p /run/sshd
 
+# SSH host keys: run_docker.sh mounts the container's persistent host keys
+# read-only into /etc/ssh/host_keys. A bind mount keeps the host's owner and
+# mode, which sshd may reject, so the entrypoint copies them into /etc/ssh as
+# root-only 0600. Keys baked into the image are removed; if no keys are
+# mounted, the entrypoint generates container-local ones instead.
+RUN rm -f /etc/ssh/ssh_host_*
+RUN cat > /usr/local/bin/docker-entrypoint.sh <<'EOF'
+#!/bin/sh
+set -e
+for key in /etc/ssh/host_keys/ssh_host_*_key; do
+    [ -f "$key" ] || continue
+    name=$(basename "$key")
+    install -m 600 -o root -g root "$key" "/etc/ssh/$name"
+    if [ -f "$key.pub" ]; then
+        install -m 644 -o root -g root "$key.pub" "/etc/ssh/$name.pub"
+    fi
+done
+for type in rsa ecdsa ed25519; do
+    key=/etc/ssh/ssh_host_${type}_key
+    [ -f "$key" ] || ssh-keygen -q -t "$type" -N '' -f "$key"
+done
+exec "$@"
+EOF
+RUN chmod 755 /usr/local/bin/docker-entrypoint.sh
+
 EXPOSE ${PORT}
 
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["/usr/sbin/sshd", "-D", "-e"]
