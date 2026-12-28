@@ -15,6 +15,16 @@ echo "HOST_USER=${HOST_USER}"
 echo "HOST_UID=${HOST_UID}"
 echo "HOST_GID=${HOST_GID}"
 
+# Host user's supplementary groups as name:gid. The image adds the container
+# user to the same groups, so group-owned shared disks stay accessible.
+HOST_GROUPS=""
+for gid in $(id -G "$HOST_USER"); do
+    [ "$gid" = "$HOST_GID" ] && continue
+    name=$(getent group "$gid" | cut -d: -f1)
+    HOST_GROUPS="${HOST_GROUPS:+$HOST_GROUPS }${name:-host_$gid}:$gid"
+done
+echo "HOST_GROUPS=${HOST_GROUPS}"
+
 CUR_PATH=$(pwd)
 VOLUME_NAME="workspace"
 VOLUME_PATH=${CUR_PATH}/${VOLUME_NAME}
@@ -39,4 +49,16 @@ echo "USE_GPU=${USE_GPU}"
 echo "BASE_IMAGE=${BASE_IMAGE}"
 
 PORT=4537
-SSD_VOLUME="/raid"
+
+# Extra data disks, mounted at the same path in the container. Only
+# candidates that are mount points (or non-empty directories) on this host
+# are used, so one list covers every server: e.g. /raid on one server,
+# /data1 and /data2 on another.
+DATA_VOLUME_CANDIDATES="/raid /data1 /data2"
+DATA_VOLUMES=""
+for v in $DATA_VOLUME_CANDIDATES; do
+    if mountpoint -q "$v" 2>/dev/null || [ -n "$(ls -A "$v" 2>/dev/null | head -n 1)" ]; then
+        DATA_VOLUMES="${DATA_VOLUMES:+$DATA_VOLUMES }$v"
+    fi
+done
+echo "DATA_VOLUMES=${DATA_VOLUMES}"

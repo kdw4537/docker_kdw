@@ -7,6 +7,7 @@ docker build \
   --build-arg USERNAME=${HOST_USER} \
   --build-arg USER_UID=${HOST_UID} \
   --build-arg USER_GID=${HOST_GID} \
+  --build-arg USER_GROUPS="${HOST_GROUPS}" \
   --build-arg AI_TOOLS_CACHEBUST="$(date +%s)" \
   -t ${IMAGE_NAME}:${IMAGE_TAG} .
 

@@ -9,6 +9,12 @@ if [ "${USE_GPU}" = 1 ]; then
     GPU_ARGS=(--gpus all --env NVIDIA_DRIVER_CAPABILITIES=all)
 fi
 
+# Data disks chosen by config.sh, mounted at the same path.
+DATA_VOLUME_ARGS=()
+for v in ${DATA_VOLUMES}; do
+    DATA_VOLUME_ARGS+=(-v "${v}:${v}")
+done
+
 # Container-specific SSH host keys, generated once and kept outside the image
 # so the container's fingerprint survives rebuilds. They are mounted into
 # /etc/ssh/host_keys and copied into /etc/ssh by the image's entrypoint.
@@ -31,7 +37,7 @@ docker run -dit \
     -e TZ=Asia/Seoul \
     -v ${VOLUME_PATH}:/home/${HOST_USER}/${VOLUME_NAME} \
     -v ${HOME_PATH}/.ssh:/home/${HOST_USER}/.ssh \
-    -v ${SSD_VOLUME}:${SSD_VOLUME} \
+    "${DATA_VOLUME_ARGS[@]}" \
     -v ${HOST_KEY_DIR}:/etc/ssh/host_keys:ro \
     -p ${PORT}:${PORT} \
     ${IMAGE_NAME}:${IMAGE_TAG}

@@ -152,6 +152,18 @@ exec "$@"
 EOF
 RUN chmod 755 /usr/local/bin/docker-entrypoint.sh
 
+# Host supplementary groups (name:gid pairs from config.sh). SSH logins take
+# their groups from this image's /etc/group, so docker run --group-add is not
+# enough; recreate the groups with the host's gids and add the user to them.
+ARG USER_GROUPS
+RUN for entry in ${USER_GROUPS}; do \
+        name="${entry%%:*}"; gid="${entry##*:}"; \
+        if ! getent group "$gid" > /dev/null; then \
+            groupadd -g "$gid" "$name" 2>/dev/null || groupadd -g "$gid" "host_$gid"; \
+        fi; \
+        usermod -aG "$(getent group "$gid" | cut -d: -f1)" ${USERNAME}; \
+    done
+
 # --------------------------------------------------
 # AI CLIs: Codex, Claude Code, Antigravity (agy)
 # --------------------------------------------------
