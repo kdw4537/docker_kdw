@@ -112,20 +112,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     && rm -rf /var/lib/apt/lists/*
 
-# --------------------------------------------------
-# Codex CLI
-# --------------------------------------------------
-USER ${USERNAME}
-WORKDIR /home/${USERNAME}
-
-RUN curl -fsSL https://chatgpt.com/codex/install.sh | sh
-
-# --------------------------------------------------
-# Claude Code
-# --------------------------------------------------
-RUN curl -fsSL https://claude.ai/install.sh | bash
-
-USER root
 WORKDIR /home/${USERNAME}/workspace
 
 #sshd port setting
@@ -165,6 +151,24 @@ done
 exec "$@"
 EOF
 RUN chmod 755 /usr/local/bin/docker-entrypoint.sh
+
+# --------------------------------------------------
+# AI CLIs: Codex, Claude Code, Antigravity (agy)
+# --------------------------------------------------
+# Kept last so only these layers rebuild. build_docker.sh passes a new
+# AI_TOOLS_CACHEBUST on every build; changing it invalidates the cache from
+# here on, so each build installs the latest release of every CLI.
+ARG AI_TOOLS_CACHEBUST
+USER ${USERNAME}
+WORKDIR /home/${USERNAME}
+
+RUN echo "AI_TOOLS_CACHEBUST=${AI_TOOLS_CACHEBUST}" && \
+    curl -fsSL https://chatgpt.com/codex/install.sh | sh -s -- --release latest
+RUN curl -fsSL https://claude.ai/install.sh | bash -s latest
+RUN curl -fsSL https://antigravity.google/cli/install.sh | bash
+
+USER root
+WORKDIR /home/${USERNAME}/workspace
 
 EXPOSE ${PORT}
 
