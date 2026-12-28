@@ -93,11 +93,13 @@ RUN apt-get install -y --no-install-recommends \
 #RUN ln -s /opt/conda/etc/profile.d/conda.sh /etc/profile.d/conda.sh && \
 #    echo ". /opt/conda/etc/profile.d/conda.sh" >> /etc/bash.bashrc
 
-# Python
+# Python (python3.11 alongside the system python3 for tools that need 3.11+,
+# e.g. workspace init.sh, which looks for python3.11 when python3 is older)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     python3-pip \
     python3-dev \
+    python3.11 \
     && rm -rf /var/lib/apt/lists/*
 
 # update pip
